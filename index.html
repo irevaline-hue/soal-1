@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Latihan Persamaan Garis: y = 2x + 1</title>
+  <style>
+    :root{--bg:#f7fafc;--card:#ffffff;--accent:#2563eb;--ok:#047857;--bad:#dc2626}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;margin:0;background:var(--bg);color:#0f172a}
+    .wrap{max-width:880px;margin:32px auto;padding:20px}
+    .card{background:var(--card);border-radius:12px;padding:20px;box-shadow:0 6px 18px rgba(2,6,23,0.06)}
+    h1{margin:0 0 8px;font-size:20px}
+    p.lead{margin:0 0 16px;color:#475569}
+    .problem{background:#f1f5f9;padding:12px;border-radius:8px;margin-bottom:12px}
+    label{display:block;margin:8px 0 4px}
+    input[type="number"]{width:120px;padding:8px;border-radius:8px;border:1px solid #cbd5e1}
+    button{padding:10px 14px;border-radius:10px;border:0;background:var(--accent);color:white;cursor:pointer}
+    .result{margin-top:12px;padding:12px;border-radius:8px}
+    .explain{margin-top:10px;background:#f8fafc;padding:12px;border-radius:8px;color:#0f172a}
+    .axis{stroke:#94a3b8;stroke-width:1}
+    .grid{stroke:#e6eef8;stroke-width:1}
+    .line{stroke:var(--accent);stroke-width:2;fill:none}
+    .point{fill:var(--bad);stroke:#fff;stroke-width:1}
+    .point-ok{fill:var(--ok)}
+    .legend{margin-top:10px;display:flex;gap:12px;align-items:center}
+    .legend span{display:inline-flex;align-items:center;gap:8px}
+    .dot{width:14px;height:14px;border-radius:4px;display:inline-block}
+  </style>
+</head>
+<body>
+  <div class="wrap card">
+    <h1>Latihan: Tentukan \(y\) dari persamaan <code>y = 2x + 1</code></h1>
+    <p class="lead">Soal: Jika <strong>x = 4</strong>, tentukan nilai <strong>y</strong>. Masukkan jawaban (angka) di bawah lalu tekan <em>Periksa</em>.</p>
+
+    <div class="problem">
+      <strong>Persamaan:</strong> <code>y = 2x + 1</code><br>
+      <strong>Nilai x:</strong> <code>4</code>
+    </div>
+
+    <label for="answer">Jawaban y (angka):</label>
+    <input id="answer" type="number" step="any" placeholder="Masukkan nilai y" />
+    <button id="check">Periksa</button>
+
+    <div id="result" class="result" style="display:none"></div>
+    <div id="explain" class="explain" style="display:none"></div>
+
+    <hr style="margin:18px 0">
+    <h2>Grafik Garis \(y = 2x + 1\)</h2>
+    <p style="margin:6px 0 12px;color:#475569">Grafik menampilkan garis, dan titik pada x = 4 (ditandai).</p>
+
+    <svg id="plot" width="100%" height="360" viewBox="" style="background:linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);border-radius:8px;padding:8px"></svg>
+
+    <div class="legend">
+      <span><span class="dot" style="background:var(--accent)"></span> Garis y = 2x + 1</span>
+      <span><span class="dot" style="background:var(--bad)"></span> Titik (4, y) jika salah</span>
+      <span><span class="dot" style="background:var(--ok)"></span> Titik (4, y) jika benar</span>
+    </div>
+  </div>
+
+<script>
+// Parameter soal
+const givenX = 4;
+const m = 2;
+const c = 1;
+const correctY = m * givenX + c; // 9
+
+// DOM
+const answerEl = document.getElementById('answer');
+const checkBtn = document.getElementById('check');
+const resultEl = document.getElementById('result');
+const explainEl = document.getElementById('explain');
+const svg = document.getElementById('plot');
+
+// Plotting helpers: we'll make a simple coordinate system that maps x from -2..6 and y from -2..12
+const xMin = -2, xMax = 6, yMin = -2, yMax = 12;
+const padding = 40; // px inside SVG
+let width = 800; // default viewBox width
+let height = 360;
+
+function setupSVG(){
+  // set viewBox dynamically to support responsive width
+  width = Math.max(680, Math.min(1100, document.querySelector('.wrap').clientWidth - 40));
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.innerHTML = '';
+  // draw grid
+  const gx = 8; // grid spacing in coordinate units
+  // draw background and grid lines
+  for(let xi = Math.ceil(xMin); xi <= Math.floor(xMax); xi++){
+    const xPx = xToPx(xi);
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1', xPx); line.setAttribute('x2', xPx);
+    line.setAttribute('y1', yToPx(yMin)); line.setAttribute('y2', yToPx(yMax));
+    line.setAttribute('class','grid');
+    svg.appendChild(line);
+  }
+  for(let yi = Math.ceil(yMin); yi <= Math.floor(yMax); yi++){
+    const yPx = yToPx(yi);
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1', xToPx(xMin)); line.setAttribute('x2', xToPx(xMax));
+    line.setAttribute('y1', yPx); line.setAttribute('y2', yPx);
+    line.setAttribute('class','grid');
+    svg.appendChild(line);
+  }
+  // axes
+  const xAxis = document.createElementNS('http://www.w3.org/2000/svg','line');
+  xAxis.setAttribute('x1', xToPx(xMin)); xAxis.setAttribute('x2', xToPx(xMax));
+  xAxis.setAttribute('y1', yToPx(0)); xAxis.setAttribute('y2', yToPx(0));
+  xAxis.setAttribute('class','axis'); svg.appendChild(xAxis);
+  const yAxis = document.createElementNS('http://www.w3.org/2000/svg','line');
+  yAxis.setAttribute('x1', xToPx(0)); yAxis.setAttribute('x2', xToPx(0));
+  yAxis.setAttribute('y1', yToPx(yMin)); yAxis.setAttribute('y2', yToPx(yMax));
+  yAxis.setAttribute('class','axis'); svg.appendChild(yAxis);
+
+  // tick labels
+  for(let xi = Math.ceil(xMin); xi <= Math.floor(xMax); xi++){
+    const tx = document.createElementNS('http://www.w3.org/2000/svg','text');
+    tx.setAttribute('x', xToPx(xi)); tx.setAttribute('y', yToPx(0) + 14);
+    tx.setAttribute('font-size', '10'); tx.setAttribute('text-anchor','middle'); tx.textContent = xi;
+    svg.appendChild(tx);
+  }
+  for(let yi = Math.ceil(yMin); yi <= Math.floor(yMax); yi += 2){
+    const ty = document.createElementNS('http://www.w3.org/2000/svg','text');
+    ty.setAttribute('x', xToPx(0) - 10); ty.setAttribute('y', yToPx(yi) + 4);
+    ty.setAttribute('font-size', '10'); ty.setAttribute('text-anchor','end'); ty.textContent = yi;
+    svg.appendChild(ty);
+  }
+
+  // draw line y = m x + c between xMin..xMax
+  const xA = xMin, xB = xMax;
+  const yA = m * xA + c, yB = m * xB + c;
+  const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+  const d = `M ${xToPx(xA)} ${yToPx(yA)} L ${xToPx(xB)} ${yToPx(yB)}`;
+  path.setAttribute('d', d); path.setAttribute('class','line'); svg.appendChild(path);
+
+  // label equation
+  const eq = document.createElementNS('http://www.w3.org/2000/svg','text');
+  eq.setAttribute('x', xToPx(xMin) + 8); eq.setAttribute('y', yToPx(m * xMin + c) - 8);
+  eq.setAttribute('font-size','12'); eq.textContent = `y = ${m}x + ${c}`; svg.appendChild(eq);
+
+  // draw marked point at (givenX, correctY) initially invisible (class point)
+  const pt = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  pt.setAttribute('id','markedPoint'); pt.setAttribute('cx', xToPx(givenX)); pt.setAttribute('cy', yToPx(correctY));
+  pt.setAttribute('r', 5); pt.setAttribute('class','point'); svg.appendChild(pt);
+
+  // label the point
+  const lab = document.createElementNS('http://www.w3.org/2000/svg','text');
+  lab.setAttribute('id','markedLabel'); lab.setAttribute('x', xToPx(givenX) + 8); lab.setAttribute('y', yToPx(correctY) - 8);
+  lab.setAttribute('font-size','11'); lab.textContent = `(${givenX}, y)`; svg.appendChild(lab);
+}
+
+function xToPx(x){
+  const plotW = width - padding * 2;
+  return padding + ((x - xMin) / (xMax - xMin)) * plotW;
+}
+function yToPx(y){
+  const plotH = height - padding * 2;
+  // invert y
+  return padding + (1 - (y - yMin) / (yMax - yMin)) * plotH;
+}
+
+window.addEventListener('resize', setupSVG);
+setupSVG();
+
+checkBtn.addEventListener('click', ()=>{
+  const val = parseFloat(answerEl.value);
+  resultEl.style.display = 'block';
+  explainEl.style.display = 'block';
+  // simple tolerance: accept if equal (integers)
+  if(!isNaN(val) && Math.abs(val - correctY) < 1e-9){
+    resultEl.style.background = '#ecfdf5';
+    resultEl.style.border = '1px solid #bbf7d0';
+    resultEl.textContent = 'Benar! 🎉';
+    explainEl.innerHTML = `<strong>Penjelasan:</strong><br>Masukkan x = ${givenX} ke dalam persamaan: y = ${m}·${givenX} + ${c} = ${m*givenX} + ${c} = <strong>${correctY}</strong>. Jadi y = ${correctY}.`;
+    // color point as OK
+    const pt = document.getElementById('markedPoint'); if(pt) pt.setAttribute('class','point-ok');
+    const lab = document.getElementById('markedLabel'); if(lab) lab.textContent = `(${givenX}, ${correctY})`;
+  } else {
+    resultEl.style.background = '#fff1f2';
+    resultEl.style.border = '1px solid #fecaca';
+    resultEl.textContent = 'Tidak benar. Coba lagi.';
+    explainEl.innerHTML = `<strong>Penjelasan:</strong><br>Perhitungan yang benar: y = ${m}·${givenX} + ${c} = ${m*givenX} + ${c} = <strong>${correctY}</strong>. Pastikan kamu mengganti x dengan ${givenX} dan mengalikan terlebih dahulu.`;
+    // show point as red but with computed y (still correct coordinate) and label showing correct y
+    const pt = document.getElementById('markedPoint'); if(pt) pt.setAttribute('class','point');
+    const lab = document.getElementById('markedLabel'); if(lab) lab.textContent = `(${givenX}, ${correctY})`;
+  }
+});
+
+// allow pressing Enter
+answerEl.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') checkBtn.click(); });
+</script>
+</body>
+</html>
